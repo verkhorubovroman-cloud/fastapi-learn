@@ -9,6 +9,7 @@ from database import db, save_db
 from typing import Annotated, Literal
 from valid import check_valid_id
 import random
+from for_classes import image, Image, Item, read_url, Model, FilterParams, User
 
 # создаём список для /checking/
 data = {
@@ -17,49 +18,11 @@ data = {
     "isbn-9781439512982": "Isaac Asimov: The Complete Stories, Vol. 2"
 }
 
-class image(BaseModel):
-    url: HttpUrl
-    name : str
-
-
-class Image(BaseModel):
-    url: str
-    name : str
-
-#создаём класс для значениий только которые могут быть обозначены 
-class Item(BaseModel):
-    name: str 
-    price : float = Field(gt=0, lt=100, description="The price must be greater than zero or no later than a hundred")
-    description : str | None = Field(default=None, title="The description of the item", max_length=300)# Описание — строка или ничего
-    tax: float | None = None
-    tags: list[str] = list()
-    imag : Image | None = None
-
-class read_url(BaseModel):
-    imag : list[image] | None = None
-    next : list[Item]
-# Определяем Enum — список разрешённых значений
-
-class Model(str, Enum):
-    a = "a"  # Разрешённое значение "a"
-    b = "e"  # Разрешённое значение "e"
-
-#query параметры
-class FilterParams(BaseModel):
-    model_config = {"extra" : "forbid"}
-    
-    limit: int = Field(100, gt=0, le=100)
-    offset: int = Field(0, ge=0)
-    order_by: Literal["created_at", "updated_at"] = "created_at"
-    tags: list[str] = []
-
-class User(BaseModel):
-    username : str
-    full_name : str | None = None
-
-
 # Функция для регистрации эндпойнтов
 def register_endpoints(app: FastAPI):
+    @app.post("/index-weights/")
+    async def create_index_weights(weights: Query(dict[int, float])):
+        return weights
     #простой ввод данных и плюс один параметр не список а простой ввод
     @app.put("/user_and_item/")
     async def user_and_item(item :  Item, user : User, importance: Annotated[int, Body()], images: list[image]):
@@ -106,6 +69,10 @@ def register_endpoints(app: FastAPI):
         if size:
             result.update({"size" : size})
         return result
+
+    @app.post("/images_multiple")
+    async def create_multiple_images(images: list[Image]):
+        return images
 
     #здесь всё в перемешку |: и он пока ничего не обновляет
     @app.put("/items/{item_id}")
